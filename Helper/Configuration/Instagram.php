@@ -36,7 +36,7 @@ class Instagram
     {
         $token = $this->scopeInterface->getValue(self::XML_PATH_CC_FRONTEND_INSTAGRAM_ACCESS_TOKEN);
 
-        if (empty($this)) {
+        if (empty($token)) {
             return null;
         }
 
@@ -62,20 +62,20 @@ class Instagram
 
     public function getClientSecret(): ?string
     {
-        $token = $this->scopeInterface->getValue(self::XML_PATH_CC_FRONTEND_INSTAGRAM_CLIENT_SECRET);
+        $clientSecret = $this->scopeInterface->getValue(self::XML_PATH_CC_FRONTEND_INSTAGRAM_CLIENT_SECRET);
 
-        if (empty($this)) {
+        if (empty($clientSecret)) {
             return null;
         }
 
-        return $this->encryptor->decrypt($token);
+        return $this->encryptor->decrypt($clientSecret);
     }
 
-    public function setClientSecret(string $accessToken): void
+    public function setClientSecret(string $clientSecret): void
     {
-        $token = $this->encryptor->encrypt($accessToken);
+        $encryptedClientSecret = $this->encryptor->encrypt($clientSecret);
 
-        $this->configWriter->save(self::XML_PATH_CC_FRONTEND_INSTAGRAM_CLIENT_SECRET, $token);
+        $this->configWriter->save(self::XML_PATH_CC_FRONTEND_INSTAGRAM_CLIENT_SECRET, $encryptedClientSecret);
     }
 
     public function getRedirectUrl(): string
