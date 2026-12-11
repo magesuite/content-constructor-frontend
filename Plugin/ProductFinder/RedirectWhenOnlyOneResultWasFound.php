@@ -1,66 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MageSuite\ContentConstructorFrontend\Plugin\ProductFinder;
 
 class RedirectWhenOnlyOneResultWasFound
 {
-    /**
-     * @var \Magento\Catalog\Model\Layer\Resolver
-     */
-    protected $layerResolver;
-
-    /**
-     * @var \Magento\Framework\Controller\ResultFactory
-     */
-    protected $resultFactory;
+    public const SEARCH_ORIGIN_PARAM = 'search_origin';
+    public const SEARCH_ORIGIN_PRODUCT_FINDER = 'product_finder';
 
     public function __construct(
-        \Magento\Catalog\Model\Layer\Resolver $layerResolver,
-        \Magento\Framework\Controller\ResultFactory $resultFactory
-    )
-    {
-        $this->layerResolver = $layerResolver;
-        $this->resultFactory = $resultFactory;
+        protected \Magento\Catalog\Model\Layer\Resolver $layerResolver,
+        protected \Magento\Framework\Controller\ResultFactory $resultFactory
+    ) {
     }
 
-    public function aroundExecute(
-        \Magento\Catalog\Controller\Category\View $subject,
-        \Closure $proceed
-    )
+    public function afterExecute(\Magento\Catalog\Controller\Category\View $subject, mixed $result): mixed
     {
-        $result = $proceed();
-
-        $params = $subject->getRequest()->getParams();
-
-        if (!$this->customerCameFromProductFinder($params)) {
+        if (!$this->customerCameFromProductFinder($subject->getRequest())) {
             return $result;
         }
 
-        if (!$subject->getResponse()->isRedirect()) {
-            $layer = $this->layerResolver->get();
-            $productCollection = $layer->getProductCollection();
-
-            if ($productCollection->getCurPage() === 1 && $productCollection->getSize() === 1) {
-                /** @var \Magento\Catalog\Api\Data\ProductInterface $product */
-                $product = $productCollection->getFirstItem();
-
-                if ($product->getId()) {
-                    $result = $this->resultFactory->create(\Magento\Framework\Controller\ResultFactory::TYPE_REDIRECT);
-                    $result->setUrl($product->getProductUrl());
-                }
-            }
+        if ($subject->getResponse()->isRedirect()) {
+            return $result;
         }
 
-        return $result;
+        $product = $this->getOnlyFoundProduct();
+
+        if ($product === null) {
+            return $result;
+        }
+
+        $redirect = $this->resultFactory->create(\Magento\Framework\Controller\ResultFactory::TYPE_REDIRECT);
+        $redirect->setUrl($product->getProductUrl());
+
+        return $redirect;
     }
 
-    /**
-     * @param $params
-     * @return bool
-     */
-    protected function customerCameFromProductFinder($params)
+    protected function customerCameFromProductFinder(\Magento\Framework\App\RequestInterface $request): bool
     {
-        return isset($params['search_origin']) and !empty($params['search_origin']) and $params['search_origin'] = 'product_finder';
+        return $request->getParam(self::SEARCH_ORIGIN_PARAM) === self::SEARCH_ORIGIN_PRODUCT_FINDER;
     }
 
+    protected function getOnlyFoundProduct(): ?\Magento\Catalog\Model\Product
+    {
+        $productCollection = $this->layerResolver->get()->getProductCollection();
+
+        if ((int)$productCollection->getCurPage() !== 1 || $productCollection->getSize() !== 1) {
+            return null;
+        }
+
+        $product = $productCollection->getFirstItem();
+
+        return $product->getId() ? $product : null;
+    }
 }

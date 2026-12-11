@@ -107,7 +107,7 @@ Read: all of `etc/`, every entry point (controllers, router, observers, plugins,
 ### 8. Smaller hooks
 
 - `Plugin/Theme/Controller/Result/RemoveDuplicatedCss.php`, `beforeSendResponse` on `Magento\Framework\App\Response\Http` (frontend, no sortOrder): keeps only the first of identical `<link rel="stylesheet">` + `<script>/* defer-ignore */</script>` pairs that `AbstractComponent::getCssOnce()` prints per component instance
-- `Plugin/ProductFinder/RedirectWhenOnlyOneResultWasFound.php`, `aroundExecute` on `Magento\Catalog\Controller\Category\View` (global, no sortOrder): redirects to the product when a product finder search (`search_origin`) yields exactly one product; the form posts to `contentconstructor/finder/redirect` (`Controller/Finder/Redirect.php`)
+- `Plugin/ProductFinder/RedirectWhenOnlyOneResultWasFound.php`, `afterExecute` on `Magento\Catalog\Controller\Category\View` (global, no sortOrder): redirects to the product when a product finder search (`search_origin=product_finder`, set by `Service/ProductFinder/Redirect/UrlGenerator.php`) yields exactly one product on the first page; the form posts to `contentconstructor/finder/redirect` (`Controller/Finder/Redirect.php`)
 - `Plugin/Magento/Catalog/Model/Indexer/Category/Product/Action/{Full,Rows}/CleanProductsCountCache.php` (global, sortOrder 10, MGS-5795): clean cache tag `products_in_categories_count` of `Helper/Category.php` after the category-product indexer
 - `Setup/Patch/Data/SetNewsDatesSearchable.php`: `news_from_date` / `news_to_date` searchable, needed by the `new_products` filter (`Model/Filter/NewProducts.php`)
 - `Setup/Patch/Data/CleanInstagramData.php`: re-saves the access token encrypted and deletes old Instagram config paths
@@ -123,8 +123,6 @@ No caller found in PHP, XML or PHTML of `vendor/creativestyle` and `app/code`:
 
 ## Known inaccuracies
 
-- `Plugin/ProductFinder/RedirectWhenOnlyOneResultWasFound::customerCameFromProductFinder()` assigns (`=`) instead of comparing, so any non-empty `search_origin` triggers the single-result redirect
-- `Helper/Configuration/Instagram::getAccessToken()` / `getClientSecret()` check `empty($this)` instead of the value, so an empty value is passed to `decrypt()`
 - `etc/module.xml` lacks the modules listed as "used but neither declared nor required" above; `composer.json` requires only dynamic-directives, discount and content-constructor-admin
 - plugins in `etc/frontend/di.xml` (`remove_duplicated_css`, `cms_block_render_content_constructor_components`, `change_content_return_type`) and `redirect_if_one_result` in `etc/di.xml` have no sortOrder
 - `README.md` holds only a Confluence link
@@ -132,6 +130,6 @@ No caller found in PHP, XML or PHTML of `vendor/creativestyle` and `app/code`:
 ## Tests
 
 - `Test/Integration/`: `Block\Component`, Magento widget, paragraph and static block rendering, data providers (category links, CMS teaser, daily deal, product carousel, product conditions), grid teasers, brand carousel, directives, CMS block plugin, preload image resolver, Instagram token refresh, product finder URL generator, video teaser
-- `Test/Unit/`: slides, pins builder, image teaser, Magento widget, `RemoveDuplicatedCss`, accordion class resolver, Instagram refresh, media and URL resolvers
+- `Test/Unit/`: slides, pins builder, image teaser, Magento widget, `RemoveDuplicatedCss`, product finder single-result redirect, accordion class resolver, Instagram refresh, media and URL resolvers
 - `vendor/bin/phing tests:integration -Dfolder=vendor/creativestyle/magesuite-content-constructor-frontend/Test/Integration/` (run as in `mgs-cli`)
 - Not covered: the per-entity attach observers/plugins, swatch preview, router, video range requests
