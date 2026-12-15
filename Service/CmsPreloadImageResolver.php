@@ -4,14 +4,13 @@ namespace MageSuite\ContentConstructorFrontend\Service;
 
 class CmsPreloadImageResolver
 {
-    public const PRELOAD_IMAGE_PATH = 'data/items/0/image/decoded';
     public const BREAKPOINT_MOBILE = 'mobile';
     public const BREAKPOINT_DESKTOP = 'desktop';
 
     public function __construct(
         protected \MageSuite\ContentConstructorFrontend\Service\MediaResolver $mediaResolver,
-        protected \Magento\Framework\Stdlib\ArrayManager $arrayManager,
         protected \MageSuite\ContentConstructorFrontend\Helper\ComponentVisibility $componentVisibilityHelper,
+        protected \MageSuite\ContentConstructorFrontend\Model\Component\ImageTeaser\SlideFactory $slideFactory,
         protected array $allowedComponents = []
     ) {
     }
@@ -245,7 +244,31 @@ class CmsPreloadImageResolver
 
     public function fetchMatchingImage(array $component): mixed
     {
-        return $this->arrayManager->get(self::PRELOAD_IMAGE_PATH, $component);
+        $items = $component['data']['items'] ?? [];
+
+        if (!$this->hasOnlyValidItems($items)) {
+            return null;
+        }
+
+        foreach ($items as $item) {
+            if (!$this->canItemBeDisplayed($item)) {
+                continue;
+            }
+
+            return $item['image']['decoded'] ?? null;
+        }
+
+        return null;
+    }
+
+    protected function hasOnlyValidItems(mixed $items): bool
+    {
+        return is_array($items) && count(array_filter($items, 'is_array')) === count($items);
+    }
+
+    protected function canItemBeDisplayed(array $item): bool
+    {
+        return $this->slideFactory->create(['data' => $item])->canBeDisplayed();
     }
 
     public function fetchMatchingComponent(?string $contentConstructorContent): ?array
