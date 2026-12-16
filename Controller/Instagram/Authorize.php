@@ -10,8 +10,10 @@ class Authorize implements \Magento\Framework\App\Action\HttpGetActionInterface
         protected \Magento\Framework\App\RequestInterface $request,
         protected \Magento\Framework\Controller\Result\RedirectFactory $redirectFactory,
         protected \MageSuite\ContentConstructorFrontend\Service\Instagram\Integration\ProcessAuthorization $authorizationService,
-        protected \Psr\Log\LoggerInterface $logger,
-    ) {}
+        protected \MageSuite\ContentConstructorFrontend\Service\Instagram\Integration\StateToken $stateToken,
+        protected \Psr\Log\LoggerInterface $logger
+    ) {
+    }
 
     public function execute(): \Magento\Framework\Controller\Result\Redirect
     {
@@ -22,10 +24,16 @@ class Authorize implements \Magento\Framework\App\Action\HttpGetActionInterface
             return $this->redirectFactory->create()->setPath('/');
         }
 
+        if (!$this->stateToken->isValid((string)$this->request->getParam('state'))) {
+            $this->logger->warning('Instagram authorization was rejected: the state parameter is missing, invalid or expired.');
+
+            return $this->redirectFactory->create()->setPath('/');
+        }
+
         try {
             $this->authorizationService->execute($code);
         } catch (\Exception $e) {
-            $this->logger->error('Exception when authorizing instagram: ' . $e->getMessage());
+            $this->logger->error(sprintf('Exception when authorizing instagram: %s', $e->getMessage()));
         }
 
         return $this->redirectFactory->create()->setPath('/');

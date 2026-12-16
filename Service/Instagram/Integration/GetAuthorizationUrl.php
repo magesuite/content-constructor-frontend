@@ -10,7 +10,9 @@ class GetAuthorizationUrl
 
     public function __construct(
         protected \MageSuite\ContentConstructorFrontend\Helper\Configuration\Instagram $instagramConfiguration,
-    ) {}
+        protected \MageSuite\ContentConstructorFrontend\Service\Instagram\Integration\StateToken $stateToken
+    ) {
+    }
 
     public function execute(): string
     {
@@ -22,8 +24,9 @@ class GetAuthorizationUrl
             'redirect_uri' => $redirectUrl,
             'response_type' => 'code',
             'scope' => 'instagram_business_basic',
+            'state' => $this->stateToken->create(),
         ];
 
-        return self::ENDPOINT . '?' . http_build_query($params);
+        return sprintf('%s?%s', self::ENDPOINT, http_build_query($params));
     }
 }
